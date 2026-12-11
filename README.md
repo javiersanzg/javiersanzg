@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/portrait.svg" width="100%" alt="Portrait of Javier Sanz drawn with the code of javier_sanz.py, flowing through the image" />
+  <img src="assets/terminal.svg" width="100%" alt="A terminal running javier_sanz.py: Perfect Brain, Prompt-Master and Expert Researcher; focus on LLM systems, agents and evaluations" />
 </p>
 
 Applied AI for business. I work on LLM systems and agents, and on the evaluations that decide when they are ready for real use.
