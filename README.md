@@ -14,4 +14,9 @@ Applied AI for business. I work on LLM systems and agents, and on the evaluation
 - **Prompt-Master**: turns requests into prompts and execution contracts, checked by deterministic gates and regression evals.
 - **Expert Researcher**: a multi-agent research pipeline with source-quality rules and golden-set evaluation.
 
+### Open Source
+
+- **[jtbd-persona-agent](https://github.com/javiersanzg/jtbd-persona-agent)**: an autonomous agent that turns field research into user personas and checks its own work until it passes. [Live demo](https://javiersanzg.github.io/jtbd-persona-agent/).
+- **[worktree-review-orca](https://github.com/javiersanzg/worktree-review-orca)**: review Git worktrees, Orca activity and test evidence in one sidebar.
+
 [LinkedIn](https://www.linkedin.com/in/javier-sanz-garc%C3%ADa-8b2841299)
