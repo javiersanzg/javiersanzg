@@ -31,7 +31,6 @@ CANVAS = "#0b0e14"     # card
 HEADBAR = "#0f131b"    # editor tab bar
 FRAME = "#1d2430"      # hairlines
 DIM = (0x18, 0x21, 0x2b)  # code outside the person
-GUTTER = "#3a4555"     # line numbers, 2.2:1, decorative only
 MUTED = "#8b97a8"      # secondary text, 6.6:1 on CANVAS
 AMBER = "#f5a524"      # the one accent
 LEVELS = ["#161b22", "#3d2709", "#7a470d", "#c27413", "#f5a524"]  # contribution levels 0-4
@@ -52,7 +51,7 @@ def lift(rgb: np.ndarray) -> np.ndarray:
     with a floor so the dark suit still reads.
     """
     hls = cv2.cvtColor((rgb / 255).astype(np.float32), cv2.COLOR_RGB2HLS)
-    hls[..., 1] = np.minimum(0.97, 0.20 + 0.80 * np.power(hls[..., 1], 1.35))
+    hls[..., 1] = np.minimum(0.97, 0.13 + 0.87 * np.power(hls[..., 1], 1.6))
     hls[..., 2] = np.minimum(1.0, hls[..., 2] * 0.80)
     return cv2.cvtColor(hls, cv2.COLOR_HLS2RGB) * 255
 
@@ -72,10 +71,12 @@ def portrait(photo: Path) -> str:
     img = cv2.imdecode(np.fromfile(str(photo), np.uint8), cv2.IMREAD_COLOR)
     alpha = person_mask(img).astype(np.float32) / 255
     h, w = img.shape[:2]
-    # Crop the empty studio space above the hair, keep the full width.
-    top = int(h * 0.035)
-    img, alpha = img[top:], alpha[top:]
-    h = img.shape[0]
+    # Frame closer than the photo: the studio space above the hair and at the sides goes,
+    # so the face takes more of the glyphs.
+    top, bottom = int(h * 0.035), int(h * 0.94)
+    left, right = int(w * 0.06), int(w * 0.94)
+    img, alpha = img[top:bottom, left:right], alpha[top:bottom, left:right]
+    h, w = img.shape[:2]
     # Studio white caught between the curls: above the collar nothing near-white is him.
     near_white = (img.min(axis=2) > 205) & (np.ptp(img, axis=2) < 40)
     above_collar = np.arange(h)[:, None] < int(h * 0.66)
@@ -86,7 +87,7 @@ def portrait(photo: Path) -> str:
     lab[..., 0] = cv2.createCLAHE(clipLimit=2.6, tileGridSize=(8, 8)).apply(lab[..., 0])
     rgb = cv2.cvtColor(cv2.cvtColor(lab, cv2.COLOR_LAB2BGR), cv2.COLOR_BGR2RGB).astype(np.float32)
 
-    pad, gutter, head = 18, 44, 40
+    pad, gutter, head = 18, 0, 40
     cw, lh, fs = 4.8, 8.6, 8
     cols = int((W - 2 * pad - gutter) // cw)
     rows = int(round(cols * cw / lh * h / w))
@@ -119,14 +120,13 @@ def portrait(photo: Path) -> str:
     back_uri = data_uri(back, "png")
 
     stream = code_stream()
-    code_rows, nums = [], []
+    code_rows = []
     for y in range(rows):
         start = (y * cols * 7) % len(stream)  # each row its own stretch of the file
         line = (stream * 3)[start:start + cols]
         by = y0 + (y + 1) * lh - 2.3
         # Twice the line, so sliding one field width loops without a seam.
         code_rows.append(f'<text x="{x0}" y="{by:.1f}" textLength="{2 * field_w:.0f}">{escape(line + line)}</text>')
-        nums.append(f'<text x="{x0 - 14}" y="{by:.1f}">{y + 1}</text>')
 
     reveal = field_h + 40
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Retrato de Javier Sanz hecho con el codigo de javier_sanz.py, que fluye a traves de la imagen">
@@ -138,8 +138,8 @@ def portrait(photo: Path) -> str:
   <linearGradient id="beam" x1="0" x2="1" y1="0" y2="0">
     <stop offset="0" stop-color="{AMBER}" stop-opacity="0"/><stop offset=".5" stop-color="{AMBER}"/><stop offset="1" stop-color="{AMBER}" stop-opacity="0"/>
   </linearGradient>
-  <linearGradient id="edges" x1="0" x2="1" y1="0" y2="0">
-    <stop offset="0" stop-color="#000"/><stop offset=".025" stop-color="#fff"/><stop offset=".975" stop-color="#fff"/><stop offset="1" stop-color="#000"/>
+  <linearGradient id="edgefade" x1="0" x2="1" y1="0" y2="0">
+    <stop offset="0" stop-color="#000"/><stop offset=".04" stop-color="#fff"/><stop offset=".96" stop-color="#fff"/><stop offset="1" stop-color="#000"/>
   </linearGradient>
   <radialGradient id="halo" cx="50%" cy="40%" r="60%">
     <stop offset="0" stop-color="{AMBER}" stop-opacity=".06"/><stop offset="1" stop-color="{AMBER}" stop-opacity="0"/>
@@ -152,7 +152,10 @@ def portrait(photo: Path) -> str:
   </filter>
   <mask id="code" maskUnits="userSpaceOnUse" x="{x0}" y="{y0}" width="{field_w:.0f}" height="{field_h:.0f}">
     <rect x="{x0}" y="{y0}" width="{field_w:.0f}" height="{field_h:.0f}" fill="#000"/>
-    <g class="flow" fill="#fff">{"".join(code_rows)}</g>
+    <g mask="url(#edges)"><g class="flow" fill="#fff">{"".join(code_rows)}</g></g>
+  </mask>
+  <mask id="edges" maskUnits="userSpaceOnUse" x="{x0}" y="{y0}" width="{field_w:.0f}" height="{field_h:.0f}">
+    <rect x="{x0}" y="{y0}" width="{field_w:.0f}" height="{field_h:.0f}" fill="url(#edgefade)"/>
   </mask>
   <mask id="reveal" maskUnits="userSpaceOnUse" x="0" y="0" width="{W}" height="{H}">
     <rect class="sweep" x="0" y="{y0 - 20}" width="{W}" height="{reveal}" fill="url(#fade)"/>
@@ -161,8 +164,7 @@ def portrait(photo: Path) -> str:
 </defs>
 <style>
   text {{ font-family: {MONO}; font-size: {fs}px; white-space: pre; }}
-  .flow text {{ font-weight: 600; }}
-  .num text {{ fill: {GUTTER}; text-anchor: end; font-size: 7px; }}
+  .flow text {{ font-weight: 500; }}
   .tab {{ fill: {MUTED}; font-size: 12px; }}
   .flow {{ animation: flow 70s linear infinite; }}
   @keyframes flow {{ from {{ transform: translateX(0); }} to {{ transform: translateX(-{field_w:.0f}px); }} }}
@@ -170,9 +172,7 @@ def portrait(photo: Path) -> str:
   @keyframes sweep {{ from {{ transform: translateY(-{reveal}px); }} to {{ transform: translateY(0); }} }}
   .beam {{ animation: beam 2.6s cubic-bezier(.45,.05,.35,1) .3s both; }}
   @keyframes beam {{ 0% {{ transform: translateY(0); opacity: 1; }} 92% {{ opacity: 1; }} 100% {{ transform: translateY({field_h + 20:.0f}px); opacity: 0; }} }}
-  .caret {{ animation: blink 1.1s steps(1, end) 3s infinite; }}
-  @keyframes blink {{ 50% {{ opacity: 0; }} }}
-  @media (prefers-reduced-motion: reduce) {{ .flow, .sweep, .beam, .caret {{ animation: none; }} .beam {{ opacity: 0; }} }}
+  @media (prefers-reduced-motion: reduce) {{ .flow, .sweep, .beam {{ animation: none; }} .beam {{ opacity: 0; }} }}
 </style>
 <g clip-path="url(#card)">
   <rect width="{W}" height="{H}" fill="{CANVAS}"/>
@@ -181,15 +181,12 @@ def portrait(photo: Path) -> str:
   <rect x="{pad}" y="{head - 2}" width="150" height="2" fill="{AMBER}"/>
   <circle cx="{pad + 10}" cy="{head / 2}" r="3.5" fill="{AMBER}"/>
   <text class="tab" x="{pad + 22}" y="{head / 2 + 4}">javier_sanz.py</text>
-  <text class="tab" x="{W - pad}" y="{head / 2 + 4}" text-anchor="end" fill="{GUTTER}">Python</text>
   <rect y="{head}" width="{W}" height="1" fill="{FRAME}"/>
-  <g class="num">{"".join(nums)}</g>
   <g mask="url(#reveal)">
-    <image href="{back_uri}" x="{x0}" y="{y0}" width="{field_w:.0f}" height="{field_h:.0f}" preserveAspectRatio="none" opacity=".5" filter="url(#soft)"/>
+    <image href="{back_uri}" x="{x0}" y="{y0}" width="{field_w:.0f}" height="{field_h:.0f}" preserveAspectRatio="none" opacity=".62" filter="url(#soft)"/>
     <g><image href="{plate_uri}" x="{x0}" y="{y0}" width="{field_w:.0f}" height="{field_h:.0f}" preserveAspectRatio="none" mask="url(#code)"/></g>
   </g>
   <rect class="beam" x="{x0 - 10}" y="{y0 - 1}" width="{field_w + 20:.0f}" height="2" fill="url(#beam)" opacity="0"/>
-  <rect class="caret" x="{x0 + field_w + 3:.1f}" y="{y0 + field_h - lh + 1:.1f}" width="5" height="{lh - 1:.0f}" fill="{AMBER}"/>
 </g>
 <rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="13.5" fill="none" stroke="{FRAME}"/>
 </svg>
@@ -219,8 +216,8 @@ def contributions(name: str = "JAVIER SANZ") -> str:
             glyph_cols.append([False] * 7)
         for c in range(len(g[0])):
             glyph_cols.append([g[r][c] == "#" for r in range(7)])
-    margin = 3
-    weeks = len(glyph_cols) + 2 * margin
+    weeks = 72  # six weeks a month, so the month labels fall at even steps
+    margin = (weeks - len(glyph_cols)) // 2
     on = np.zeros((7, weeks), bool)
     for c, col in enumerate(glyph_cols):
         on[:, margin + c] = col
@@ -240,7 +237,7 @@ def contributions(name: str = "JAVIER SANZ") -> str:
     months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     month_labels = []
     for m in range(12):
-        wk = int(round(m * weeks / 12))
+        wk = m * weeks // 12
         month_labels.append(f'<text x="{gx + wk * pitch:.1f}" y="{gy - 12}">{months[m]}</text>')
     day_labels = "".join(
         f'<text x="{gx - 10}" y="{gy + r * pitch + size * 0.82:.1f}" text-anchor="end">{d}</text>'
