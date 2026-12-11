@@ -25,7 +25,7 @@ bg, fg = THEMES[a.theme]
 html = f"""<!doctype html><meta charset=utf-8><body style="margin:0;background:{bg};color:{fg};font:16px -apple-system,Segoe UI,sans-serif">
 <div style="width:{a.width}px;padding:24px">
 <p align=center><img src="{(assets / 'contributions.svg').as_uri()}" width="100%"></p>
-<p align=center><img src="{(assets / 'portrait.svg').as_uri()}" width="100%"></p>
+<p align=center><img src="{(assets / 'terminal.svg').as_uri()}" width="100%"></p>
 </div>"""
 page_file = out / "preview.html"
 page_file.write_text(html, encoding="utf-8")
