@@ -16,6 +16,7 @@ Applied AI for business. I work on LLM systems and agents, and on the evaluation
 
 ### Open Source
 
+- **[autointernship](https://github.com/javiersanzg/autointernship)**: finds internships every night, judges them against your profile and leaves each application filled in, waiting for your click.
 - **[jtbd-persona-agent](https://github.com/javiersanzg/jtbd-persona-agent)**: an autonomous agent that turns field research into user personas and checks its own work until it passes. [Live demo](https://javiersanzg.github.io/jtbd-persona-agent/).
 - **[worktree-review-orca](https://github.com/javiersanzg/worktree-review-orca)**: review Git worktrees, Orca activity and test evidence in one sidebar.
 
